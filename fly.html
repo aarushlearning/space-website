@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space2Scale Fly · Explore the solar system in 3D</title>
+<meta name="description" content="Fly a true-scale 3D solar system from the Sun to the Oort cloud. Steer a rocket, land on planets and moons, and see where every world is today.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Righteous&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#010103;--bg2:#04060c;--card:#0a0f20;--line:#1a2544;--ink:#e8eefc;--dim:#9aa8c8;--ice:#9fd8ff;--mars:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Exo 2",sans-serif;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:20px}
+a{color:var(--ice)}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--dim);max-width:62ch;margin:0 0 28px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.hot{background:var(--mars);border-color:var(--mars);color:#1a0703}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.body:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+input,textarea,select{font:16px Inter,sans-serif;width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.note{font-size:13px;color:var(--dim)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;overflow:hidden;background:#000}
+#flyer{position:fixed;inset:0;z-index:60;background:#000}
+#flyIntro{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgba(2,3,8,.75)}#flyIntro[hidden]{display:none}
+#flyIntro .card{max-width:440px}#flyIntro h3{font-size:24px}#flyIntro p{color:var(--ink);margin:0 0 18px}
+#flyStage{position:absolute;inset:0;touch-action:none;cursor:grab}
+#flyStage canvas{width:100%!important;height:100%!important;display:block}
+#flyLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.flab{position:absolute;left:0;top:0;pointer-events:auto;font:600 12px Inter,sans-serif;color:#dfe8ff;background:rgba(5,8,20,.55);border:0;border-radius:6px;padding:2px 6px;cursor:pointer;white-space:nowrap}
+.flab.planet{font-size:13px;color:#fff}.flab.star{color:#ffd77a;font-size:14px}.flab.dwarf{color:#ffb9a6}.flab.centaur{color:#d8c4ff}.flab.moon{font-size:11px;color:#b9c6e0;background:rgba(5,8,20,.35)}
+.flab.region{color:#8fb4d9;background:none;font-style:italic;pointer-events:none;font-size:14px}
+.fbar{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:linear-gradient(#000c,#0000)}
+.fbar .btn{min-height:40px;font-size:14px;padding:0 14px;background:rgba(17,24,49,.85)}
+.fbar .btn.on{background:var(--ice);color:#04101c;border-color:var(--ice)}
+.fbar select{width:auto;min-height:40px;padding:6px 10px;background:rgba(10,16,36,.9)}
+#fClose{margin-left:auto}
+.fbot{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 14px;background:linear-gradient(#0000,#000c);pointer-events:none}
+#fHud{font:600 14px Inter;color:#fff}#fHelp{font-size:13px;color:#9aa8c8;margin-top:4px}
+#fToast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(17,24,49,.9);border:1px solid var(--line);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:600}
+#fToast.on{opacity:1}
+#fPad[hidden]{display:none}
+#fPad [hidden]{display:none}
+.fbar .hotland{background:var(--mars);color:#1a0703;border-color:var(--mars)}
+#fInfo{position:absolute;left:10px;top:112px;max-width:min(340px,calc(100% - 20px));background:rgba(5,8,20,.72);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+#fInfo b{font:700 18px "Exo 2",sans-serif}#fInfo ul{margin:6px 0 0;padding-left:18px;color:#cdd6ee}
+#fInfo[hidden]{display:none}
+#fInfo{padding-right:40px}#fInfo .fx{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+#fInfoBtn{position:absolute;left:10px;top:112px;background:rgba(5,8,20,.72);border:1px solid var(--line);border-radius:999px;color:#fff;padding:7px 14px;font:600 14px Inter,sans-serif;cursor:pointer}#fInfoBtn[hidden]{display:none}
+#flyer,#flyer *,.gbox,.gbox *,button,.btn,nav,nav *,.hero svg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+*{-webkit-tap-highlight-color:transparent}@media(max-width:600px){#fInfo,#fInfoBtn{top:146px}}button:focus:not(:focus-visible),.btn:focus:not(:focus-visible),.gbox:focus{outline:none}
+#fPad{position:absolute;right:14px;bottom:70px;display:grid;grid-template-columns:repeat(3,54px);gap:6px}
+#fPad button{height:54px;border-radius:14px;border:1px solid var(--line);background:rgba(17,24,49,.8);color:#fff;font:700 18px Inter;touch-action:none;user-select:none}
+#fPad .thr{grid-column:1/4;background:var(--mars);color:#1a0703;font-size:15px}
+#fPad .bst{grid-column:1/4;font-size:14px}
+@media(max-width:600px){#fPad{grid-template-columns:repeat(3,46px);bottom:104px;right:10px}#fPad button{height:46px}.fbot{font-size:12px}#fHud{font-size:13px}}
+#flyIntro{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(10,16,40,.75),rgba(2,3,8,.92))}#flyIntro[hidden]{display:none}
+#flyIntro .card{max-width:480px;text-align:center;background:rgba(17,24,49,.92)}
+#flyIntro .lg{width:84px;height:84px;margin:0 auto 6px;display:block}
+#flyIntro h1{font:800 clamp(30px,6vw,42px) "Exo 2",sans-serif;margin:0}#flyIntro h1 span{color:var(--mars)}
+#flyIntro .tag{color:var(--ice);margin:4px 0 16px;font-weight:600}
+#flyIntro p{color:var(--ink);margin:0 0 12px}#flyIntro .btn{margin-top:8px;min-width:180px}
+#flyIntro .home{display:inline-block;margin-top:14px;font-size:14px;color:var(--dim)}
+#fLoad{position:fixed;inset:auto 0 18px;text-align:center;color:var(--dim);font-size:13px;z-index:71}
+</style>
+</head>
+<body>
+<div id="flyer" role="dialog" aria-modal="true" aria-label="Fly the solar system">
+ <div id="flyStage"></div><div id="flyLabels"></div>
+ <div class="fbar"><button class="btn on" id="fExplore">Explore</button><button class="btn" id="fRocket">Rocket</button>
+ <select id="fGo" aria-label="Go to"></select><button class="btn hotland" id="fLand" hidden></button><button class="btn" id="fTime">Time: 1 day/sec</button><button class="btn" id="fNow">Today</button><button class="btn" id="fClose">Home</button></div>
+ <div id="fToast"></div>
+ <div id="fInfo" hidden></div><button id="fInfoBtn" hidden aria-label="Show info">ⓘ Info</button>
+ <div id="fPad" hidden><span></span><button data-k="up" aria-label="Nose up">▲</button><span></span><button data-k="left" aria-label="Turn left">◀</button><button data-k="down" aria-label="Nose down">▼</button><button data-k="right" aria-label="Turn right">▶</button><button class="thr" data-k="thrust">Thrust</button><button class="bst" data-k="boost">Boost</button></div>
+ <div class="fbot"><div id="fHud"></div><div id="fHelp">Drag to turn · Scroll or pinch to zoom from the Sun to the Oort cloud · Tap any name to visit it</div></div>
+</div>
+<div id="flyIntro" role="dialog" aria-modal="true" aria-labelledby="fiT"><div class="card">
+ <div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="lgP" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff7b0"/><stop offset=".45" stop-color="#f2df4f"/><stop offset="1" stop-color="#c39a22"/></radialGradient>
+  <linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16224a"/><stop offset="1" stop-color="#060a1a"/></linearGradient>
+ </defs>
+ <rect x="2" y="2" width="96" height="96" rx="26" fill="url(#lgB)"/>
+ <g fill="#cfe0ff"><circle cx="18" cy="20" r="1"/><circle cx="80" cy="16" r="1.2"/><circle cx="86" cy="80" r=".9"/><circle cx="22" cy="82" r=".8"/><circle cx="66" cy="10" r=".7"/></g>
+ <g transform="rotate(-18 50 52)" fill="none" stroke-linecap="round">
+  <path d="M13 52 A37 10 0 0 1 87 52" stroke="#bfbba8" stroke-width="5"/>
+ </g>
+ <circle cx="50" cy="52" r="19" fill="url(#lgP)"/>
+ <circle cx="43" cy="44" r="5" fill="#fff" opacity=".95"/><circle cx="50.5" cy="45.5" r="3" fill="#fff" opacity=".85"/>
+ <g transform="rotate(-18 50 52)" fill="none" stroke-linecap="round">
+  <path d="M13 52 A37 10 0 0 0 87 52" stroke="#ece8d6" stroke-width="5"/>
+  <path d="M96 52 A46 15 0 1 1 4 52 A46 15 0 1 1 96 52" pathLength="100" stroke="#ff4a32" stroke-width="3.2" stroke-dasharray="24 76" stroke-dashoffset="12"/>
+ </g>
+</svg>
+</div>
+ <h1 id="fiT">Space2Scale <span>Fly</span></h1>
+ <div class="tag">The solar system to scale, in 3D</div>
+ <p>The rocket travels at 0.3 light days a second on average. With the boost it averages out to 5 light days a second.</p>
+ <p>If you go close to an object you can land on it.</p>
+ <button class="btn hot" id="fiGo" disabled>Loading…</button><br>
+ <a class="home" href="index.html">← Back to Space2Scale</a>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+(async()=>{
+ try{
+  if(!window.THREE)await load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+  await load('fly.js');
+  await window.SpaceFlight.open();
+  $('fClose').onclick=()=>{location.href='index.html';};
+  const go=$('fiGo');go.disabled=false;go.textContent='Start flying';go.focus();
+  go.onclick=()=>{$('flyIntro').hidden=true;};
+ }catch(e){$('fiGo').textContent='The 3D view could not load';}
+})();
+</script>
+</body>
+</html>
